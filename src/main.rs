@@ -81,7 +81,7 @@ fn main() -> Result<(), Error> {
             // This is close to the old c-style 'getch()':
             match key {
                 Event::Key(event) => {
-                    keycode = keycodes::extract(event.code).unwrap_or('\u{00}');
+                    keycode = keycodes::extract(event).unwrap_or('\u{00}');
                 }
                 Event::Mouse(_event) => (), // This can be handled later
                 Event::FocusGained => (),   // This can be handled later
@@ -115,6 +115,12 @@ fn main() -> Result<(), Error> {
             Rule::up => {
                 let amount: usize = cmd.as_str().parse().unwrap_or(1);
                 cursor.move_n_up(amount, COLS, buf.len());
+            }
+            Rule::page_down => {
+                cursor.move_n_down(screenheight - 1, COLS, buf.len());
+            }
+            Rule::page_up => {
+                cursor.move_n_up(screenheight - 1, COLS, buf.len());
             }
             Rule::left => {
                 let amount: usize = cmd.as_str().parse().unwrap_or(1);

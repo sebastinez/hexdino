@@ -4,7 +4,7 @@ del			= _{ "d" }
 // Variable intentionally creating inner token for easy access
 amount			= { ASCII_DIGIT* }
 
-movement		= _{ down | up | left | right | bottom | top | start | end }
+movement		= _{ down | up | left | right | bottom | top | start | end | page_down | page_up }
 down			= { ASCII_DIGIT* ~ &("j" | "[B") }
 up			= { ASCII_DIGIT* ~ &("k" | "[A") }
 left			= { ASCII_DIGIT* ~ &("h" | "[D") }
@@ -13,6 +13,8 @@ bottom			= { ASCII_DIGIT* ~ &"G" }
 top			= { ASCII_DIGIT* ~ &"gg" }
 start			= { "0" }
 end			= { "$" }
+page_down		= { "\u{06}" }
+page_up			= { "\u{02}" }
 
 replace			= { "r" }
 replacement		= { &replace ~ ANY ~ (anything_but_escape) }
