@@ -52,6 +52,8 @@ fn main() -> Result<(), Error> {
     const COLS: usize = 16;
     let mut command = String::new();
     let mut lastcommand = String::new();
+    let mut undo_stack: Vec<(Vec<u8>, Cursor)> = Vec::new();
+    let mut redo_stack: Vec<(Vec<u8>, Cursor)> = Vec::new();
     let mut autoparse = args.autoparse;
     let mut infotext = String::new();
 
@@ -143,6 +145,8 @@ fn main() -> Result<(), Error> {
                 clear = false;
             }
             Rule::replacement => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 let key = command.chars().last().unwrap_or('x');
 
                 // Allow inserting stuff behind end of buffer
@@ -168,6 +172,8 @@ fn main() -> Result<(), Error> {
                 lastcommand = command.clone();
             }
             Rule::remove => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 let amount: usize = cmd.as_str().parse().unwrap_or(1);
                 let mut start = cursor.pos();
                 let mut end = start + amount;
@@ -179,6 +185,8 @@ fn main() -> Result<(), Error> {
                 lastcommand = command.clone();
             }
             Rule::remove_left => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 let amount: usize = cmd.into_inner().as_str().parse().unwrap_or(1);
                 let mut end = cursor.pos();
                 // The function move_n_left() in hex mode removes only half of
@@ -199,6 +207,8 @@ fn main() -> Result<(), Error> {
                 lastcommand = command.clone();
             }
             Rule::remove_right => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 let amount: usize = cmd.into_inner().as_str().parse().unwrap_or(1);
                 let mut start = cursor.pos();
                 // The function move_n_right() in hex mode removes only half of
@@ -219,6 +229,8 @@ fn main() -> Result<(), Error> {
                 lastcommand = command.clone();
             }
             Rule::remove_down => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 let amount: usize = cmd.into_inner().as_str().parse().unwrap_or(1);
                 let initial = cursor.pos();
                 let mut start = cursor.calculate_start_of_line(COLS);
@@ -235,6 +247,8 @@ fn main() -> Result<(), Error> {
                 lastcommand = command.clone();
             }
             Rule::remove_up => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 let amount: usize = cmd.into_inner().as_str().parse().unwrap_or(1);
                 // One more as we also want to delete the last character
                 let mut end = cursor.calculate_end_of_line(COLS) + 1;
@@ -248,6 +262,8 @@ fn main() -> Result<(), Error> {
                 lastcommand = command.clone();
             }
             Rule::dd => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 let amount: usize = cmd.as_str().parse().unwrap_or(1);
                 let mut start = cursor.calculate_start_of_line(COLS);
                 let mut end = start + (COLS * amount);
@@ -259,6 +275,8 @@ fn main() -> Result<(), Error> {
                 lastcommand = command.clone();
             }
             Rule::bigd => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 let mut start = cursor.pos();
                 // One more as we also want to delete the last character
                 let mut end = cursor.calculate_end_of_line(COLS) + 1;
@@ -269,7 +287,23 @@ fn main() -> Result<(), Error> {
                 cursor.trim_to_max_minus_one(buf.len());
                 lastcommand = command.clone();
             }
+            Rule::undo => {
+                if let Some((prev_buf, prev_cursor)) = undo_stack.pop() {
+                    redo_stack.push((buf.clone(), cursor));
+                    buf = prev_buf;
+                    cursor = prev_cursor;
+                }
+            }
+            Rule::redo => {
+                if let Some((next_buf, next_cursor)) = redo_stack.pop() {
+                    undo_stack.push((buf.clone(), cursor));
+                    buf = next_buf;
+                    cursor = next_cursor;
+                }
+            }
             Rule::insert => {
+                undo_stack.push((buf.clone(), cursor));
+                redo_stack.clear();
                 // The next chars will be inserted
                 clear = false;
             }

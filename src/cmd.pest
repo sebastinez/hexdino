@@ -13,6 +13,8 @@ bottom			= { ASCII_DIGIT* ~ &"G" }
 top			= { ASCII_DIGIT* ~ &"gg" }
 start			= { "0" }
 end			= { "$" }
+undo			= { "u" }
+redo			= { "\u{12}" }
 
 replace			= { "r" }
 replacement		= { &replace ~ ANY ~ (anything_but_escape) }
@@ -59,5 +61,5 @@ backspace		= { (!(backspace_char) ~ ANY)* ~ backspace_char }
 gatherone		= _{ !(escape_char | NEWLINE) ~ ANY }
 gatherall		= { gatherone* }
 
-cmd_list		= _{ ( movement | quickstuffescaped | escape | quickstuff | backspace | cmd | gatherall ) }
+cmd_list		= _{ ( movement | undo | redo | quickstuffescaped | escape | quickstuff | backspace | cmd | gatherall ) }
 

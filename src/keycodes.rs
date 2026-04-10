@@ -3,8 +3,15 @@ use crossterm::event::KeyCode;
 // We do not care what platform we are on, we convert the platform independent events
 // (E.g. the Enter, Esc and Backspace) to simple characters.
 // We later need these simple fix values when using the pest parser for further processing.
-pub fn extract(input: KeyCode) -> Option<char> {
-    match input {
+pub fn extract(input: KeyEvent) -> Option<char> {
+    // Handle Ctrl+key combinations first
+    if input.modifiers == KeyModifiers::CONTROL {
+        return match input.code {
+            KeyCode::Char('r') => Some('\u{12}'), // Ctrl+R: redo
+            _ => None,
+        };
+    }
+    match input.code {
         // This is the most important one:
         KeyCode::Char(z) => Some(z), // Actually extract the character!
 
